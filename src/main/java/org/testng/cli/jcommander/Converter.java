@@ -69,6 +69,9 @@ public class Converter {
       Path outputDirectory = Files.createDirectories(Path.of(m_outputDirectory));
 
       for (String file : m_files) {
+        if (!file.endsWith(".xml") && !isYaml(file)) {
+          throw new TestNGException("Unknown file type:" + file);
+        }
         Set<XmlSuite> allSuites = new HashSet<>();
         // Without the classes that the suite names: they might not be on the class path.
         findAllSuites(SuiteFileReader.read(file, false), allSuites);
@@ -83,12 +86,11 @@ public class Converter {
           int ind2 = bn.lastIndexOf(File.separatorChar);
           String baseName = bn.substring(ind2 + 1);
 
-          if (file.endsWith(".xml")) {
-            writeFile(outputDirectory.resolve(baseName + ".yaml"), toYaml(suite));
-          } else if (file.endsWith(".yaml") || file.endsWith(".yml")) {
+          // A suite can name a suite file in the other format, so each one has its own direction.
+          if (isYaml(fileName)) {
             writeFile(outputDirectory.resolve(baseName + ".xml"), suite.toXml());
           } else {
-            throw new TestNGException("Unknown file type:" + file);
+            writeFile(outputDirectory.resolve(baseName + ".yaml"), toYaml(suite));
           }
         }
       }
@@ -98,6 +100,10 @@ public class Converter {
       return 1;
     }
     return 0;
+  }
+
+  private static boolean isYaml(String file) {
+    return file.endsWith(".yaml") || file.endsWith(".yml");
   }
 
   private static String toYaml(XmlSuite suite) {

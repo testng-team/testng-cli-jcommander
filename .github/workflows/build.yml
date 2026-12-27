@@ -29,6 +29,9 @@ jobs:
           distribution: 'temurin'
           cache: maven
 
+      - name: 'Test the checks before a release'
+        run: python3 -m unittest discover -s .github/scripts -p '*_test.py'
+
       - name: 'Build and test'
         run: ./mvnw --no-transfer-progress clean verify
 

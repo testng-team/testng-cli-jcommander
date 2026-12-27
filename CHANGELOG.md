@@ -25,3 +25,5 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   line is not valid, and prints the error to the standard error. It uses `System.exit`, so a program
   that calls `Converter.main` has to start it in a process of its own
   ([#6](https://github.com/testng-team/testng-cli-jcommander/issues/6)).
+- `Converter` picks the output format of each suite from its own file. Before, a YAML suite that an XML
+  suite names was written as YAML again.

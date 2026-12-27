@@ -21,9 +21,9 @@ import org.testng.xml.SuiteFileReader;
  */
 public class ModulePathIT {
 
-  private static final String RUNNER =
-      "org.testng.cli.jcommander/" + JCommanderCliRunner.class.getName();
-  private static final String CONVERTER = "org.testng.cli.jcommander/" + Converter.class.getName();
+  private static final String MODULE = "org.testng.cli.jcommander";
+  private static final String RUNNER = MODULE + "/" + JCommanderCliRunner.class.getName();
+  private static final String CONVERTER = MODULE + "/" + Converter.class.getName();
   private static final String CONSUMER = "com.example.consumer";
   private static final String TEST_CLASS = CONSUMER + ".ConsumerTest";
 
@@ -106,15 +106,22 @@ public class ModulePathIT {
 
     assertThat(result.exitStatus()).as(result.stdout() + result.stderr()).isZero();
     assertThat(result.stdout())
-        .contains("RAN IN " + CONSUMER, "STATUS 0 FROM org.testng.cli.jcommander");
+        .contains("RAN IN " + CONSUMER, "STATUS 0 FROM " + MODULE);
   }
 
-  /** The module org.testng uses the service, and this jar provides it. */
+  /**
+   * The module org.testng uses the service. This jar has the only provider, so the usage text, with
+   * the program name and the options of JCommander, comes from it.
+   */
   @Test
   public void testngFindsTheRunner() throws Exception {
     TestHelper.ForkResult result = run(CONSUMER + "/" + CONSUMER + ".NothingToRun");
 
-    assertThat(result.stdout()).as(result.stderr()).contains("Usage:", "-testclass");
+    assertThat(result.exitStatus()).as(result.stdout() + result.stderr()).isZero();
+    assertThat(result.stdout().lines().filter(line -> line.startsWith("RUNNER ")))
+        .containsExactly(
+            "RUNNER " + JCommanderCliRunner.class.getName() + " IN module " + MODULE);
+    assertThat(result.stdout()).contains("Usage:", "-testclass", "STATUS 8");
   }
 
   @Test

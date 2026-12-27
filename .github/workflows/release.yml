@@ -178,15 +178,9 @@ jobs:
             echo "::error::Tag v${RELEASE} already exists; to finish that release, run again with resumeTag=v${RELEASE}"
             exit 1
           fi
-          # A snapshot of TestNG changes, and Maven Central does not hold it.
-          TESTNG="$(./mvnw -q help:evaluate -Dexpression=testng.version -DforceStdout)"
-          if [[ "$TESTNG" == *-SNAPSHOT ]]; then
-            echo "::error::testng.version is $TESTNG; a release needs a published version of TestNG"; exit 1
-          fi
-          REPOSITORIES="$(./mvnw -q help:evaluate -Dexpression=project.repositories -DforceStdout)"
-          if [[ "$REPOSITORIES" == *maven-snapshots* ]]; then
-            echo "::error::Remove the snapshot repository from pom.xml"; exit 1
-          fi
+          # What Maven sees with the profile of the deploy, not only the text of pom.xml.
+          ./mvnw -q -Pdeploy help:effective-pom -Doutput="$RUNNER_TEMP/effective-pom.xml"
+          .github/scripts/release_preflight.py "$RUNNER_TEMP/effective-pom.xml"
           for secret in NEXUS_USERNAME NEXUS_PASSWORD GPG_PASSPHRASE GPG_PRIVATE_KEY RELEASE_DEPLOY_KEY; do
             if [ -z "${!secret}" ]; then
               echo "::error::Secret $secret is not available to this run"; exit 1

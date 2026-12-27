@@ -18,7 +18,7 @@ its own releases:
 
 `testng-cli` 8.0.0-beta1 still contains the classes of this project and depends on JCommander, so this
 project needs a later version of TestNG. Until one is published, it builds with the snapshot of
-TestNG 8.0.0, and the `Release` workflow refuses to run with a snapshot.
+TestNG 8.0.0, and the `Release` workflow refuses a snapshot or 8.0.0-beta1.
 
 ## Usage
 

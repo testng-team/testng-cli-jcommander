@@ -2,9 +2,12 @@ package org.testng.cli.jcommander;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.nio.charset.Charset;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.stream.Stream;
 import org.testng.annotations.DataProvider;
 import org.testng.annotations.Test;
 import org.testng.xml.SuiteFileReader;
@@ -66,6 +69,47 @@ public class ConverterRoundTripTest {
   }
 
   @DataProvider
+  public Object[][] mixedSuites() {
+    String xmlParent =
+        TestHelper.SUITE_XML_HEADER
+            + "<suite name=\"parent\"><suite-files><suite-file path=\"child.yml\"/>"
+            + "</suite-files></suite>";
+    String xmlChild = TestHelper.SUITE_XML_HEADER + "<suite name=\"child\"/>";
+    String yamlParent = "name: parent\nsuiteFiles:\n  - child.xml\n";
+    return new Object[][] {
+      {"parent.xml", xmlParent, "child.yml", "name: child\n", "parent.yaml", "child.xml"},
+      {"parent.yaml", yamlParent, "child.xml", xmlChild, "parent.xml", "child.yaml"}
+    };
+  }
+
+  @Test(dataProvider = "mixedSuites")
+  public void eachSuiteIsConvertedToTheOtherFormat(
+      String parent,
+      String parentContent,
+      String child,
+      String childContent,
+      String convertedParent,
+      String convertedChild)
+      throws Exception {
+    Path directory = Files.createTempDirectory("converter");
+    Path input = Files.writeString(directory.resolve(parent), parentContent);
+    Files.writeString(directory.resolve(child), childContent);
+    Path output = directory.resolve("output");
+
+    Converter.main(new String[] {"-d", output.toString(), input.toString()});
+
+    try (Stream<Path> files = Files.list(output)) {
+      assertThat(files.map(file -> file.getFileName().toString()))
+          .containsExactlyInAnyOrder(convertedParent, convertedChild);
+    }
+    for (String file : List.of(convertedParent, convertedChild)) {
+      assertThat(Files.readString(output.resolve(file)).startsWith("<?xml"))
+          .as(file)
+          .isEqualTo(file.endsWith(".xml"));
+    }
+  }
+
+  @DataProvider
   public Object[][] encodings() {
     return new Object[][] {{"suite.xml", "suite.yaml"}, {"suite.yaml", "suite.xml"}};
   }
@@ -83,12 +127,23 @@ public class ConverterRoundTripTest {
 
     TestHelper.ForkResult result =
         TestHelper.runTestNG(
-            Converter.class,
+            PrintCharsetAndConvert.class,
             List.of("-Dfile.encoding=ISO-8859-1"),
             List.of("-d", directory.toString(), directory.resolve(input).toString()));
 
     assertThat(result.exitStatus()).as(result.stderr()).isZero();
+    assertThat(result.stdout()).startsWith("Default charset: ISO-8859-1");
+    // It throws for bytes that are not valid UTF-8, and does not depend on a suite parser.
+    assertThat(Files.readString(directory.resolve(output), StandardCharsets.UTF_8)).contains(name);
     assertThat(SuiteFileReader.read(directory.resolve(output).toString(), false).getName())
         .isEqualTo(name);
+  }
+
+  /** Shows the charset of the JVM that runs the converter. */
+  public static class PrintCharsetAndConvert {
+    public static void main(String[] args) throws Exception {
+      System.out.println("Default charset: " + Charset.defaultCharset());
+      Converter.main(args);
+    }
   }
 }
