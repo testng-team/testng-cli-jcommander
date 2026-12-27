@@ -7,6 +7,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
+import java.util.regex.Pattern;
 
 /** The parts of the TestNG test kit, which is not published, that the tests here need. */
 final class TestHelper {
@@ -17,23 +18,32 @@ final class TestHelper {
 
   private TestHelper() {}
 
+  /** The class path of this JVM. */
+  static List<String> classPath() {
+    // Surefire puts the real class path here: java.class.path can hold only its own jar.
+    String path =
+        System.getProperty("surefire.test.class.path", System.getProperty("java.class.path"));
+    return List.of(path.split(Pattern.quote(File.pathSeparator)));
+  }
+
   /** Runs the main class in a new JVM, with the class path of this one. */
   static ForkResult runTestNG(Class<?> main, List<String> jvmArgs, List<String> args)
+      throws IOException, InterruptedException {
+    List<String> launch = new ArrayList<>(jvmArgs);
+    launch.addAll(List.of("-cp", String.join(File.pathSeparator, classPath()), main.getName()));
+    return runJava(launch, args);
+  }
+
+  /** Runs a new JVM. The launch arguments end with the main class. */
+  static ForkResult runJava(List<String> launch, List<String> args)
       throws IOException, InterruptedException {
     Path directory = createRandomDirectory();
     Path stdout = directory.resolve("stdout.txt");
     Path stderr = directory.resolve("stderr.txt");
     List<String> command = new ArrayList<>();
     command.add(Path.of(System.getProperty("java.home"), "bin", "java").toString());
-    command.addAll(jvmArgs);
-    command.addAll(
-        List.of(
-            "-Dstdout.encoding=UTF-8",
-            "-Dstderr.encoding=UTF-8",
-            "-cp",
-            // Surefire puts the real class path here: java.class.path can hold only its own jar.
-            System.getProperty("surefire.test.class.path", System.getProperty("java.class.path")),
-            main.getName()));
+    command.addAll(List.of("-Dstdout.encoding=UTF-8", "-Dstderr.encoding=UTF-8"));
+    command.addAll(launch);
     command.addAll(args);
     Process process =
         new ProcessBuilder(command)

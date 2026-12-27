@@ -20,6 +20,9 @@
         <testng.version>8.0.0-beta1</testng.version>
         <jcommander.version>3.0</jcommander.version>
         <jspecify.version>1.0.0</jspecify.version>
+        <!-- The "release" tests refuse a testng-cli that still has the classes of this project, as
+             8.0.0-beta1 does. Only the Release workflow runs them. -->
+        <it.excludedGroups>release</it.excludedGroups>
     </properties>
 
     <licenses>
@@ -32,14 +35,9 @@
 
     <developers>
         <developer>
-            <id>cbeust</id>
-            <name>Cedric Beust</name>
-            <email>cedric@beust.com</email>
-        </developer>
-        <developer>
             <id>juherr</id>
             <name>Julien Herr</name>
-            <email>julien@herr.fr</email>
+            <email>github@juherr.dev</email>
         </developer>
         <developer>
             <id>krmahadevan</id>
@@ -181,6 +179,7 @@ Export-Package: org.testng.cli.jcommander;-noimport:=true
                     </execution>
                 </executions>
                 <configuration>
+                    <excludedGroups>${it.excludedGroups}</excludedGroups>
                     <systemPropertyVariables>
                         <bundle.jar>${project.build.directory}/${project.build.finalName}.jar</bundle.jar>
                         <project.version>${project.version}</project.version>

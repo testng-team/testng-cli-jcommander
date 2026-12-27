@@ -16,9 +16,11 @@ its own releases:
 | `org.testng:testng-cli` | the options and how they configure TestNG, for any parser | `testng` |
 | `org.testng:testng-cli-jcommander` | the runner and its options for JCommander | `testng-cli`, `jcommander` |
 
-`testng-cli` 8.0.0-beta1 still contains the classes of this project. They have the same package and
-the same names, so do not put both on the module path. On the class path, the first jar wins. A later
-version of `testng-cli` has to remove them, along with its dependency on JCommander.
+`testng-cli` 8.0.0-beta1 still contains the classes of this project and depends on JCommander. A
+project that adds `testng-cli-jcommander` therefore gets these classes twice. On the class path, the
+first jar wins; the module path does not work. So the `Release` workflow refuses to publish until
+`testng-cli` no longer has them and `testng.version` in `pom.xml` names that version. The tests already
+run the command line on both paths with a `testng-cli` whose copy is removed.
 
 ## Usage
 
@@ -44,7 +46,7 @@ Or from Java, without ending the JVM:
 int status = new JCommanderCliRunner().run(new String[] {"testng.xml"}, null).getStatus();
 ```
 
-Convert a suite from XML to YAML, or back. This also needs `org.testng:testng-yaml`:
+Convert a suite from XML to YAML, or back. Both directions also need `org.testng:testng-yaml`:
 
 ```shell
 java -cp <class path> org.testng.cli.jcommander.Converter -d output testng.xml
@@ -75,3 +77,6 @@ Run the `Release` workflow from `main`. It needs the secrets `NEXUS_USERNAME`, `
 `GPG_PRIVATE_KEY`, `GPG_PASSPHRASE` and `RELEASE_DEPLOY_KEY`. The last one is a deploy key with write
 access, which the rules of `main` let push. Each push to `main` publishes a snapshot, with the first
 four secrets.
+
+If a release stops after it pushed its tag, run the workflow again with `resumeTag`, from the branch of
+that release. It does only what is missing.

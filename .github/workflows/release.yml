@@ -12,7 +12,7 @@ on:
         required: false
         default: ''
       resumeTag:
-        description: 'Recovery only: the tag (e.g. v1.0.1) of a release that stopped after its push. Does only what is missing: the deploy, the next development version, the GitHub release. releaseVersion is ignored.'
+        description: 'Recovery only: the tag (e.g. v1.0.1) of a release that stopped after its push. Does only what is missing: the deploy, the next development version, the GitHub release. Run the workflow from the branch of that release (main, or 1.0.x). releaseVersion is ignored.'
         required: false
         default: ''
 
@@ -49,6 +49,18 @@ jobs:
           # Pushes go through this deploy key, which the ruleset of the default branch lets
           # bypass its pull request rule: a push with the GITHUB_TOKEN would be refused there.
           ssh-key: ${{ secrets.RELEASE_DEPLOY_KEY }}
+
+      # A resumed release checks out its tag, but moves on the branch the workflow runs from. From
+      # another line, it would compute the wrong next version and push it there.
+      - name: Check that the tag belongs to the branch
+        if: env.RESUME_TAG != ''
+        run: |
+          set -euo pipefail
+          git fetch origin "+refs/heads/${GITHUB_REF_NAME}:refs/remotes/origin/${GITHUB_REF_NAME}"
+          if ! git merge-base --is-ancestor "$RESUME_TAG" "refs/remotes/origin/${GITHUB_REF_NAME}"; then
+            echo "::error::$RESUME_TAG is not on ${GITHUB_REF_NAME}. Run the workflow from the branch of that release"
+            exit 1
+          fi
 
       - name: Setup Java and Maven
         uses: actions/setup-java@v6
@@ -173,21 +185,21 @@ jobs:
           done
 
       # A resumed release deploys only if Maven Central does not hold the version yet: the run
-      # that stopped may have published it, and Central never accepts a version twice. Central
-      # serves a version on repo1 some time after it is published: wait for that before resuming
-      # a run whose deploy step succeeded or timed out, or the deploy is tried again and rejected.
+      # that stopped may have published it, and Central never accepts a version twice. An answer
+      # other than yes or no stops the run.
       - name: Check whether Maven Central already holds the release
         id: central
         env:
           RELEASE: ${{ steps.versions.outputs.release }}
+          NEXUS_USERNAME: ${{ secrets.NEXUS_USERNAME }}
+          NEXUS_PASSWORD: ${{ secrets.NEXUS_PASSWORD }}
         run: |
           set -euo pipefail
-          PUBLISHED=false
-          POM="https://repo1.maven.org/maven2/org/testng/testng-cli-jcommander/${RELEASE}/testng-cli-jcommander-${RELEASE}.pom"
-          if [ -n "$RESUME_TAG" ] && curl -fsI -o /dev/null "$POM"; then
-            PUBLISHED=true
-          fi
+          PUBLISHED="$(.github/scripts/central.sh published "$RELEASE")"
           echo "Maven Central holds ${RELEASE}: $PUBLISHED"
+          if [ "$PUBLISHED" = true ] && [ -z "$RESUME_TAG" ]; then
+            echo "::error::Maven Central already holds $RELEASE"; exit 1
+          fi
           echo "published=$PUBLISHED" >> "$GITHUB_OUTPUT"
 
       - name: Set release version
@@ -198,9 +210,11 @@ jobs:
 
       # With the deploy profile, so that what only the deploy builds (javadoc, sources, the
       # signatures) fails here, before the push, and not after it on a tag that cannot be deployed.
+      # It also runs the "release" tests, which refuse a testng-cli that still has the classes of
+      # this project.
       - name: Build, sign and verify
         if: steps.central.outputs.published != 'true'
-        run: ./mvnw --no-transfer-progress clean verify -Pdeploy
+        run: ./mvnw --no-transfer-progress clean verify -Pdeploy -Dit.excludedGroups=none
         env:
           GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
 
@@ -224,6 +238,13 @@ jobs:
           NEXUS_USERNAME: ${{ secrets.NEXUS_USERNAME }}
           NEXUS_PASSWORD: ${{ secrets.NEXUS_PASSWORD }}
           GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
+
+      # The deploy can end before the public repository serves the version. Nothing is announced, and
+      # the branch does not move on, until it does.
+      - name: Wait until Maven Central serves the release
+        env:
+          RELEASE: ${{ steps.versions.outputs.release }}
+        run: .github/scripts/central.sh wait "$RELEASE"
 
       # Before the next development version, so that a failure there does not leave the release
       # without its GitHub release.
