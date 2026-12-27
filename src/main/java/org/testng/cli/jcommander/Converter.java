@@ -32,18 +32,24 @@ import org.testng.yaml.Yaml;
  */
 public class Converter {
 
-  // Pre-seeded rather than left null: JCommander reuses a main parameter list it finds in place
-  // and clears it before the first value, so the empty list changes nothing -- and `required` is
-  // enforced from the parameter description, not from this field being null.
-  @Parameter(description = "file1 [file2 file3...]", required = true)
+  // Not required for JCommander: StrictParser gets the files, and run checks that there is one.
+  @Parameter(description = "file1 [file2 file3...]")
   private List<String> m_files = new ArrayList<>();
 
   @Parameter(names = "-d", description = "The directory where the file(s) will be created")
   private String m_outputDirectory = ".";
 
+  /**
+   * Converts the files. The JVM exits with 1 when the command line is not valid.
+   *
+   * @param args the files, and the options.
+   * @throws IOException when a file cannot be written.
+   */
   public static void main(String[] args) throws IOException {
-    Converter c = new Converter();
-    c.run(args);
+    int status = new Converter().run(args);
+    if (status != 0) {
+      System.exit(status);
+    }
   }
 
   private void findAllSuites(Collection<XmlSuite> suites, Set<XmlSuite> result) {
@@ -55,10 +61,13 @@ public class Converter {
     }
   }
 
-  private void run(String[] args) throws IOException {
-    JCommander jc = new JCommander(this);
+  /** Returns the exit status. */
+  int run(String[] args) throws IOException {
     try {
-      jc.parse(args);
+      m_files = StrictParser.parse(this, () -> m_files, args);
+      if (m_files.isEmpty()) {
+        throw new ParameterException("No file to convert");
+      }
       Path outputDirectory = Files.createDirectories(Path.of(m_outputDirectory));
 
       for (String file : m_files) {
@@ -87,9 +96,11 @@ public class Converter {
         }
       }
     } catch (ParameterException ex) {
-      System.out.println("Error: " + ex.getMessage());
-      jc.usage();
+      System.err.println("Error: " + ex.getMessage());
+      new JCommander(new Converter()).usage();
+      return 1;
     }
+    return 0;
   }
 
   private static String toYaml(XmlSuite suite) {

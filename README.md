@@ -55,6 +55,8 @@ Convert a suite from XML to YAML, or back. Both directions also need `org.testng
 java -cp <class path> org.testng.cli.jcommander.Converter -d output testng.xml
 ```
 
+It reads `-` and `--` as the runner does, and exits with 1 when the command line is not valid.
+
 A project that runs its tests with Maven Surefire or Gradle does not need this artifact.
 
 ## OSGi and the module path
