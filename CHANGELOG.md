@@ -19,5 +19,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   suite file that does not exist. A suite file whose name starts with `-` has to come after `--`
   ([#2](https://github.com/testng-team/testng-cli-jcommander/issues/2)).
 - `Converter` rejects an unknown option by the same rule. It exits with 1, not 0, when the command
-  line is not valid, and prints the error to the standard error
+  line is not valid, and prints the error to the standard error. It uses `System.exit`, so a program
+  that calls `Converter.main` has to start it in a process of its own
   ([#6](https://github.com/testng-team/testng-cli-jcommander/issues/6)).

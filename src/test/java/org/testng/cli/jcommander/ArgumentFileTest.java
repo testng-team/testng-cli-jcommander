@@ -10,6 +10,7 @@ import java.util.List;
 import org.testng.annotations.Test;
 import org.testng.cli.CliOptions;
 import org.testng.cli.CliParseException;
+import org.testng.cli.jcommander.samples.PassingSample;
 
 /**
  * An argument file holds command line arguments, and {@code @} in front of its path tells
@@ -107,6 +108,31 @@ public class ArgumentFileTest {
 
     assertThat(cli.outputDirectory).isEqualTo("out");
     assertThat(cli.suiteFiles).containsExactly("-a.xml", "-b.xml");
+  }
+
+  /** The runner reads the options, and runs each suite of the file once, in order. */
+  @Test
+  public void theRunnerRunsTheSuitesBeforeAndAfterTwoDashesOfAFile() throws Exception {
+    for (String name : List.of("a", "b", "-c")) {
+      Files.writeString(
+          directory.resolve(name + ".xml"),
+          TestHelper.SUITE_XML_HEADER
+              + "<suite name=\"suite "
+              + name
+              + "\"><test name=\"t\"><classes><class name=\""
+              + PassingSample.class.getName()
+              + "\"/></classes></test></suite>");
+    }
+    argumentFile(
+        "run.txt", "a.xml", "-usedefaultlisteners false", "-verbose 1", "b.xml", "--", "-c.xml");
+
+    TestHelper.ForkResult result =
+        TestHelper.runTestNG(
+            directory, JCommanderCliRunner.class, List.of(), List.of("@run.txt"));
+
+    assertThat(result.exitStatus()).as(result.stderr()).isZero();
+    assertThat(result.stdout().lines().filter(line -> line.startsWith("suite ")))
+        .containsExactly("suite a", "suite b", "suite -c");
   }
 
   @Test

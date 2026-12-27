@@ -29,13 +29,26 @@ final class TestHelper {
   /** Runs the main class in a new JVM, with the class path of this one. */
   static ForkResult runTestNG(Class<?> main, List<String> jvmArgs, List<String> args)
       throws IOException, InterruptedException {
+    return runTestNG(createRandomDirectory(), main, jvmArgs, args);
+  }
+
+  /** Same, in a given folder: a path that starts with a dash is relative to it. */
+  static ForkResult runTestNG(
+      Path workingDirectory, Class<?> main, List<String> jvmArgs, List<String> args)
+      throws IOException, InterruptedException {
     List<String> launch = new ArrayList<>(jvmArgs);
     launch.addAll(List.of("-cp", String.join(File.pathSeparator, classPath()), main.getName()));
-    return runJava(launch, args);
+    return runJava(workingDirectory, launch, args);
   }
 
   /** Runs a new JVM. The launch arguments end with the main class. */
   static ForkResult runJava(List<String> launch, List<String> args)
+      throws IOException, InterruptedException {
+    return runJava(createRandomDirectory(), launch, args);
+  }
+
+  private static ForkResult runJava(
+      Path workingDirectory, List<String> launch, List<String> args)
       throws IOException, InterruptedException {
     Path directory = createRandomDirectory();
     Path stdout = directory.resolve("stdout.txt");
@@ -47,7 +60,7 @@ final class TestHelper {
     command.addAll(args);
     Process process =
         new ProcessBuilder(command)
-            .directory(directory.toFile())
+            .directory(workingDirectory.toFile())
             .redirectOutput(stdout.toFile())
             .redirectError(stderr.toFile())
             .start();

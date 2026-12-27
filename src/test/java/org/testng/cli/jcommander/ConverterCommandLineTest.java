@@ -10,7 +10,7 @@ import org.testng.annotations.BeforeMethod;
 import org.testng.annotations.DataProvider;
 import org.testng.annotations.Test;
 
-/** The converter runs in its own JVM and its own folder, to see its exit status. */
+/** The converter runs in its own JVM, to see its exit status, and in the folder of the test. */
 public class ConverterCommandLineTest {
 
   private Path directory;
@@ -21,7 +21,7 @@ public class ConverterCommandLineTest {
   }
 
   private TestHelper.ForkResult convert(String... args) throws Exception {
-    return TestHelper.runTestNG(Converter.class, List.of(), List.of(args));
+    return TestHelper.runTestNG(directory, Converter.class, List.of(), List.of(args));
   }
 
   private String suite(String name) throws Exception {
@@ -74,5 +74,55 @@ public class ConverterCommandLineTest {
     assertThat(result.exitStatus()).as(result.stderr()).isZero();
     assertThat(output.resolve("a.xml")).exists();
     assertThat(output.resolve("b.xml")).exists();
+  }
+
+  @Test
+  public void aFileWhoseNameStartsWithADashIsConvertedAfterTwoDashes() throws Exception {
+    suite("-a.yaml");
+
+    TestHelper.ForkResult result = convert("-d", "output", "--", "-a.yaml");
+
+    assertThat(result.exitStatus()).as(result.stderr()).isZero();
+    assertThat(directory.resolve("output").resolve("-a.xml")).content().contains("name=\"s\"");
+  }
+
+  @Test
+  public void theOutputDirectoryCanStartWithADash() throws Exception {
+    suite("a.yaml");
+
+    TestHelper.ForkResult result = convert("-d", "-out", "a.yaml");
+
+    assertThat(result.exitStatus()).as(result.stderr()).isZero();
+    assertThat(directory.resolve("-out").resolve("a.xml")).exists();
+  }
+
+  @Test
+  public void anArgumentFileHoldsOptionsAndFilesBeforeAndAfterTwoDashes() throws Exception {
+    suite("a.yaml");
+    suite("b.yaml");
+    suite("-c.yaml");
+    Files.write(
+        directory.resolve("args.txt"), List.of("a.yaml", "-d -out", "b.yaml", "--", "-c.yaml"));
+
+    TestHelper.ForkResult result = convert("@args.txt");
+
+    assertThat(result.exitStatus()).as(result.stderr()).isZero();
+    assertThat(result.stdout().lines())
+        .containsExactly(
+            "Wrote " + Path.of("-out", "a.xml"),
+            "Wrote " + Path.of("-out", "b.xml"),
+            "Wrote " + Path.of("-out", "-c.xml"));
+  }
+
+  @Test
+  public void anUnknownOptionInAnArgumentFileIsRejected() throws Exception {
+    suite("a.yaml");
+    Files.write(directory.resolve("args.txt"), List.of("-d output", "a.yaml", "-x", "--", "-y"));
+
+    TestHelper.ForkResult result = convert("@args.txt");
+
+    assertThat(result.exitStatus()).isEqualTo(1);
+    assertThat(result.stderr().lines()).contains("Error: Unknown options: -x");
+    assertThat(directory.resolve("output")).doesNotExist();
   }
 }

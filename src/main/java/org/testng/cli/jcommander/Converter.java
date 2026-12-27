@@ -40,7 +40,9 @@ public class Converter {
   private String m_outputDirectory = ".";
 
   /**
-   * Converts the files. The JVM exits with 1 when the command line is not valid.
+   * Converts the files. This is the entry point of a command line program, so it calls {@link
+   * System#exit} with 1 when the command line is not valid. Start it in a process of its own: a call
+   * from another program is not supported, because it can stop the JVM of that program.
    *
    * @param args the files, and the options.
    * @throws IOException when a file cannot be written.
