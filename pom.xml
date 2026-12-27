@@ -1,0 +1,296 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <groupId>org.testng</groupId>
+    <artifactId>testng-cli-jcommander</artifactId>
+    <version>1.0.0-SNAPSHOT</version>
+
+    <name>testng-cli-jcommander</name>
+    <description>TestNG command line, with JCommander as the parser</description>
+    <url>https://github.com/testng-team/testng-cli-jcommander</url>
+
+    <properties>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <!-- The minimum of TestNG 8 -->
+        <maven.compiler.release>21</maven.compiler.release>
+        <compiler.version>3.16.0</compiler.version>
+        <surefire.version>3.7.0</surefire.version>
+        <testng.version>8.0.0-beta1</testng.version>
+        <jcommander.version>3.0</jcommander.version>
+        <jspecify.version>1.0.0</jspecify.version>
+        <!-- The "release" tests refuse a testng-cli that still has the classes of this project, as
+             8.0.0-beta1 does. Only the Release workflow runs them. -->
+        <it.excludedGroups>release</it.excludedGroups>
+    </properties>
+
+    <licenses>
+        <license>
+            <name>The Apache Software License, Version 2.0</name>
+            <url>https://www.apache.org/licenses/LICENSE-2.0.txt</url>
+            <distribution>repo</distribution>
+        </license>
+    </licenses>
+
+    <developers>
+        <developer>
+            <id>juherr</id>
+            <name>Julien Herr</name>
+            <email>github@juherr.dev</email>
+        </developer>
+        <developer>
+            <id>krmahadevan</id>
+            <name>Krishnan Mahadevan</name>
+            <email>krishnan.mahadevan1978@gmail.com</email>
+        </developer>
+    </developers>
+
+    <scm>
+        <connection>scm:git:git@github.com:testng-team/testng-cli-jcommander.git</connection>
+        <developerConnection>scm:git:git@github.com:testng-team/testng-cli-jcommander.git</developerConnection>
+        <url>https://github.com/testng-team/testng-cli-jcommander</url>
+    </scm>
+
+    <issueManagement>
+        <url>https://github.com/testng-team/testng-cli-jcommander/issues</url>
+        <system>GitHub Issues</system>
+    </issueManagement>
+
+    <distributionManagement>
+        <snapshotRepository>
+            <id>central</id>
+            <url>https://central.sonatype.com/repository/maven-snapshots/</url>
+        </snapshotRepository>
+    </distributionManagement>
+
+    <dependencies>
+        <dependency>
+            <!-- The parser-independent half: CliOptions, CliConfigurer and AbstractCliRunner -->
+            <groupId>org.testng</groupId>
+            <artifactId>testng-cli</artifactId>
+            <version>${testng.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.jcommander</groupId>
+            <artifactId>jcommander</artifactId>
+            <version>${jcommander.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.jspecify</groupId>
+            <artifactId>jspecify</artifactId>
+            <version>${jspecify.version}</version>
+        </dependency>
+        <dependency>
+            <!-- Only Converter needs it, so a project that converts YAML suites adds it. -->
+            <groupId>org.testng</groupId>
+            <artifactId>testng-yaml</artifactId>
+            <version>${testng.version}</version>
+            <optional>true</optional>
+        </dependency>
+        <dependency>
+            <groupId>org.assertj</groupId>
+            <artifactId>assertj-core</artifactId>
+            <version>3.27.7</version>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <pluginManagement>
+            <plugins>
+                <plugin>
+                    <artifactId>maven-clean-plugin</artifactId>
+                    <version>3.5.0</version>
+                </plugin>
+                <plugin>
+                    <artifactId>maven-resources-plugin</artifactId>
+                    <version>3.5.0</version>
+                </plugin>
+                <plugin>
+                    <artifactId>maven-compiler-plugin</artifactId>
+                    <version>${compiler.version}</version>
+                </plugin>
+                <plugin>
+                    <artifactId>maven-surefire-plugin</artifactId>
+                    <version>${surefire.version}</version>
+                </plugin>
+                <plugin>
+                    <artifactId>maven-jar-plugin</artifactId>
+                    <version>3.5.1</version>
+                </plugin>
+                <plugin>
+                    <artifactId>maven-failsafe-plugin</artifactId>
+                    <version>${surefire.version}</version>
+                </plugin>
+                <plugin>
+                    <artifactId>maven-install-plugin</artifactId>
+                    <version>3.2.0</version>
+                </plugin>
+                <plugin>
+                    <artifactId>maven-deploy-plugin</artifactId>
+                    <version>3.2.0</version>
+                </plugin>
+            </plugins>
+        </pluginManagement>
+        <plugins>
+            <!--
+              A fragment of the TestNG bundle, like testng-cli. TestNG finds the runner with
+              ServiceLoader, through the class loader of its bundle. A fragment shares that class
+              loader, so TestNG finds the runner without a service loader mediator. For the same reason,
+              Import-Package names JCommander only: the org.testng packages come from the host.
+            -->
+            <plugin>
+                <groupId>biz.aQute.bnd</groupId>
+                <artifactId>bnd-maven-plugin</artifactId>
+                <version>7.5.0</version>
+                <executions>
+                    <execution>
+                        <id>osgi-manifest</id>
+                        <goals>
+                            <goal>bnd-process</goal>
+                        </goals>
+                    </execution>
+                </executions>
+                <configuration>
+                    <bnd><![CDATA[
+Bundle-SymbolicName: org.testng.cli.jcommander
+Bundle-Name: TestNG CLI for JCommander
+Bundle-License: Apache-2.0
+Automatic-Module-Name: org.testng.cli.jcommander
+Fragment-Host: org.testng;bundle-version="[8,9)"
+Import-Package: com.beust.jcommander;version="3.0"
+Export-Package: org.testng.cli.jcommander;-noimport:=true
+-noextraheaders: true
+-removeheaders: Bundle-Developers,Bundle-SCM
+-reproducible: true
+]]></bnd>
+                </configuration>
+            </plugin>
+            <!-- The packaged jar is what ships: BundleManifestIT reads its manifest in `verify`. -->
+            <plugin>
+                <artifactId>maven-failsafe-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <goals>
+                            <goal>integration-test</goal>
+                            <goal>verify</goal>
+                        </goals>
+                    </execution>
+                </executions>
+                <configuration>
+                    <excludedGroups>${it.excludedGroups}</excludedGroups>
+                    <systemPropertyVariables>
+                        <bundle.jar>${project.build.directory}/${project.build.finalName}.jar</bundle.jar>
+                        <project.version>${project.version}</project.version>
+                    </systemPropertyVariables>
+                </configuration>
+            </plugin>
+            <plugin>
+                <artifactId>maven-jar-plugin</artifactId>
+                <configuration>
+                    <archive>
+                        <manifestFile>${project.build.outputDirectory}/META-INF/MANIFEST.MF</manifestFile>
+                    </archive>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+
+    <profiles>
+        <!-- Builds against the last snapshot of TestNG, to see an incompatible change early. -->
+        <profile>
+            <id>testng-snapshot</id>
+            <properties>
+                <testng.version>8.0.0-SNAPSHOT</testng.version>
+            </properties>
+            <repositories>
+                <repository>
+                    <id>central-snapshots</id>
+                    <url>https://central.sonatype.com/repository/maven-snapshots/</url>
+                    <releases>
+                        <enabled>false</enabled>
+                    </releases>
+                    <snapshots>
+                        <enabled>true</enabled>
+                    </snapshots>
+                </repository>
+            </repositories>
+        </profile>
+        <profile>
+            <id>deploy</id>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.sonatype.central</groupId>
+                        <artifactId>central-publishing-maven-plugin</artifactId>
+                        <version>0.12.0</version>
+                        <extensions>true</extensions>
+                        <configuration>
+                            <publishingServerId>central</publishingServerId>
+                            <autoPublish>true</autoPublish>
+                            <waitUntil>published</waitUntil>
+                        </configuration>
+                    </plugin>
+
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-source-plugin</artifactId>
+                        <version>3.5.0</version>
+                        <executions>
+                            <execution>
+                                <id>attach-sources</id>
+                                <goals>
+                                    <goal>jar-no-fork</goal>
+                                </goals>
+                            </execution>
+                        </executions>
+                    </plugin>
+
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-javadoc-plugin</artifactId>
+                        <version>3.12.0</version>
+                        <configuration>
+                            <additionalOptions>
+                                <!-- Converter calls the suite parser, which TestNG 8.0.0-beta1
+                                     exports to org.testng.cli only. -->
+                                <additionalOption>--add-exports org.testng/org.testng.xml.internal=org.testng.cli.jcommander</additionalOption>
+                            </additionalOptions>
+                        </configuration>
+                        <executions>
+                            <execution>
+                                <id>attach-javadocs</id>
+                                <goals>
+                                    <goal>jar</goal>
+                                </goals>
+                            </execution>
+                        </executions>
+                    </plugin>
+
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-gpg-plugin</artifactId>
+                        <version>3.2.8</version>
+                        <executions>
+                            <execution>
+                                <id>sign-artifacts</id>
+                                <phase>verify</phase>
+                                <goals>
+                                    <goal>sign</goal>
+                                </goals>
+                                <configuration>
+                                    <!-- Prevent `gpg` from using pinentry programs -->
+                                    <gpgArguments>
+                                        <arg>--pinentry-mode</arg>
+                                        <arg>loopback</arg>
+                                    </gpgArguments>
+                                </configuration>
+                            </execution>
+                        </executions>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+    </profiles>
+</project>
