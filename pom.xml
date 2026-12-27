@@ -19,7 +19,7 @@
         <surefire.version>3.7.0</surefire.version>
         <testng.version>8.0.0-beta1</testng.version>
         <jcommander.version>3.0</jcommander.version>
-        <jspecify.version>1.0.0</jspecify.version>
+        <jspecify.version>1.0.1</jspecify.version>
         <!-- The "release" tests refuse a testng-cli that still has the classes of this project, as
              8.0.0-beta1 does. Only the Release workflow runs them. -->
         <it.excludedGroups>release</it.excludedGroups>
