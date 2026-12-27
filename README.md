@@ -40,6 +40,9 @@ Run a suite:
 java -cp <class path> org.testng.cli.jcommander.JCommanderCliRunner testng.xml
 ```
 
+An argument that starts with `-` and is not an option is refused. Everything after `--` is a suite
+file, so a suite file whose name starts with `-` goes there: `-verbose 2 -- -suite.xml`.
+
 Or from Java, without ending the JVM:
 
 ```java

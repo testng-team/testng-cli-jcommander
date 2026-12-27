@@ -12,3 +12,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The JCommander command line of TestNG, from `org.testng:testng-cli` 8.0.0-beta1:
   `JCommanderCliRunner`, `JCommanderOptions` and `Converter`. The package, the options and the exit
   codes do not change.
+
+### Changed
+
+- `JCommanderCliRunner` rejects an unknown option and names it. Before, it took the option for a
+  suite file that does not exist. A suite file whose name starts with `-` has to come after `--`
+  ([#2](https://github.com/testng-team/testng-cli-jcommander/issues/2)).
