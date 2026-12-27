@@ -8,6 +8,7 @@ import java.nio.file.Path;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.Map;
+import org.jspecify.annotations.Nullable;
 import org.testng.TestNGException;
 
 /** The file that the converter writes for each suite file. All of them are in one folder. */
@@ -60,13 +61,18 @@ final class OutputFiles {
   }
 
   /** Finds a suite file as TestNG does: beside its parent, then from the current folder. */
-  private static String resolve(String parent, String reference) throws IOException {
-    if (!isFile(reference)) {
+  private String resolve(String parent, String reference) throws IOException {
+    if (outputs.containsKey(reference)) {
+      // A URI that a suite parser reads itself, or a path that is already the real one.
       return reference;
     }
     Path path = toPath(reference);
-    if (isFile(parent)) {
-      Path besideParent = Path.of(parent).resolveSibling(path);
+    if (path == null) {
+      return reference;
+    }
+    Path parentPath = toPath(parent);
+    if (parentPath != null) {
+      Path besideParent = parentPath.resolveSibling(path);
       if (Files.exists(besideParent)) {
         return besideParent.toRealPath().toString();
       }
@@ -74,25 +80,22 @@ final class OutputFiles {
     return path.toRealPath().toString();
   }
 
-  private static boolean isFile(String file) {
-    try {
-      String scheme = URI.create(file).getScheme();
-      return scheme == null || scheme.equalsIgnoreCase("file");
-    } catch (IllegalArgumentException e) {
-      // A path, for example with a space.
-      return true;
-    }
-  }
-
-  private static Path toPath(String file) {
+  /** Reads a path or a {@code file:} URI. Returns null for another URI. */
+  private static @Nullable Path toPath(String file) {
     URI uri;
     try {
       uri = URI.create(file);
     } catch (IllegalArgumentException e) {
+      // A path, for example with a space or a backslash.
       return Path.of(file);
     }
-    if (uri.getScheme() == null) {
+    String scheme = uri.getScheme();
+    // One letter is a Windows drive, as in C:/suites/child.xml.
+    if (scheme == null || scheme.length() == 1) {
       return Path.of(file);
+    }
+    if (!scheme.equalsIgnoreCase("file")) {
+      return null;
     }
     return uri.isOpaque() ? Path.of(uri.getSchemeSpecificPart()) : Path.of(uri);
   }
