@@ -3,15 +3,14 @@ package org.testng.cli.jcommander;
 import com.beust.jcommander.JCommander;
 import com.beust.jcommander.Parameter;
 import com.beust.jcommander.ParameterException;
-import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
-import java.util.Set;
 import org.testng.TestNGException;
 import org.testng.xml.SuiteFileReader;
 import org.testng.xml.XmlSuite;
@@ -52,8 +51,11 @@ public class Converter {
     }
   }
 
-  private static void findAllSuites(XmlSuite suite, Set<XmlSuite> result) {
-    result.add(suite);
+  /** Adds a suite and its child suites, by file name. */
+  private static void findAllSuites(XmlSuite suite, Map<String, XmlSuite> result) {
+    // Both parsers set the name: TestNGContentHandler for XML, Yaml for YAML.
+    String fileName = Objects.requireNonNull(suite.getFileName(), "a parsed suite names its file");
+    result.putIfAbsent(fileName, suite);
     for (XmlSuite child : suite.getChildSuites()) {
       findAllSuites(child, result);
     }
@@ -68,31 +70,29 @@ public class Converter {
       }
       Path outputDirectory = Files.createDirectories(Path.of(m_outputDirectory));
 
+      // Read everything first, so that nothing is written when a suite cannot be read.
+      Map<String, XmlSuite> suites = new LinkedHashMap<>();
       for (String file : m_files) {
         if (!file.endsWith(".xml") && !isYaml(file)) {
           throw new TestNGException("Unknown file type:" + file);
         }
-        Set<XmlSuite> allSuites = new HashSet<>();
         // Without the classes that the suite names: they might not be on the class path.
-        findAllSuites(SuiteFileReader.read(file, false), allSuites);
+        findAllSuites(SuiteFileReader.read(file, false), suites);
+      }
 
-        for (XmlSuite suite : allSuites) {
-          // Every suite here was read from a file the converter was given, and both parsers set
-          // the name: TestNGContentHandler for XML, Yaml for YAML.
-          String fileName =
-              Objects.requireNonNull(suite.getFileName(), "a parsed suite names its file");
-          int ind = fileName.lastIndexOf(".");
-          String bn = fileName.substring(0, ind);
-          int ind2 = bn.lastIndexOf(File.separatorChar);
-          String baseName = bn.substring(ind2 + 1);
-
-          // A suite can name a suite file in the other format, so each one has its own direction.
-          if (isYaml(fileName)) {
-            writeFile(outputDirectory.resolve(baseName + ".xml"), suite.toXml());
-          } else {
-            writeFile(outputDirectory.resolve(baseName + ".yaml"), toYaml(suite));
-          }
+      OutputFiles outputs = new OutputFiles(outputDirectory, suites.keySet());
+      for (Map.Entry<String, XmlSuite> entry : suites.entrySet()) {
+        List<String> suiteFiles = new ArrayList<>();
+        for (String suiteFile : entry.getValue().getSuiteFiles()) {
+          suiteFiles.add(outputs.reference(entry.getKey(), suiteFile));
         }
+        entry.getValue().setSuiteFiles(suiteFiles);
+      }
+      for (Map.Entry<String, XmlSuite> entry : suites.entrySet()) {
+        XmlSuite suite = entry.getValue();
+        // A suite can name a suite file in the other format, so each one has its own direction.
+        String content = isYaml(entry.getKey()) ? suite.toXml() : toYaml(suite);
+        writeFile(outputs.of(entry.getKey()), content);
       }
     } catch (ParameterException ex) {
       System.err.println("Error: " + ex.getMessage());
@@ -102,7 +102,7 @@ public class Converter {
     return 0;
   }
 
-  private static boolean isYaml(String file) {
+  static boolean isYaml(String file) {
     return file.endsWith(".yaml") || file.endsWith(".yml");
   }
 

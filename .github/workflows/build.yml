@@ -35,6 +35,24 @@ jobs:
       - name: 'Build and test'
         run: ./mvnw --no-transfer-progress clean verify
 
+  windows:
+    name: 'Windows'
+    runs-on: windows-latest
+    steps:
+      - name: 'Check out repository'
+        uses: actions/checkout@v7
+
+      - name: 'Set up Java'
+        uses: actions/setup-java@v6
+        with:
+          java-version: 21
+          distribution: 'temurin'
+          cache: maven
+
+      - name: 'Build and test'
+        shell: bash
+        run: ./mvnw --no-transfer-progress clean verify
+
   testng-snapshot:
     name: 'TestNG snapshot'
     runs-on: ubuntu-latest
