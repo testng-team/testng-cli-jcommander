@@ -53,6 +53,9 @@ Convert a suite from XML to YAML, or back. Both directions also need `org.testng
 java -cp <class path> org.testng.cli.jcommander.Converter -d output testng.xml
 ```
 
+It also converts the suites that `<suite-files>` names. All the converted files go into the output
+directory, without their folders, so two suite files with the same name are refused.
+
 It reads `-` and `--` as the runner does, and exits with 1 when the command line is not valid.
 Start `Converter` in a process of its own, for example with `JavaExec` in Gradle. A call to its `main`
 method from another program is not supported: `System.exit` would stop that program too.

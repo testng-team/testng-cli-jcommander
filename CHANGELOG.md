@@ -28,4 +28,5 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Converter` picks the output format of each suite from its own file. Before, a YAML suite that an XML
   suite names was written as YAML again.
 - `Converter` writes the new names of the suite files in the suite that names them. Before, a converted
-  suite named the files from before the conversion.
+  suite named the files from before the conversion. It refuses two suite files that have the same
+  output file, because all of them go into one folder. It reads every suite before it writes a file.
