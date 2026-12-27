@@ -203,7 +203,8 @@ public class RunFailureCommandLineTest {
     assertThat(success.exitStatus()).as("CLI output:%n%s", success.stdout()).isZero();
     TestHelper.ForkResult invalid = forkCli("-not-a-valid-option");
     assertThat(invalid.exitStatus()).as("CLI output:%n%s", invalid.stdout()).isEqualTo(1);
-    assertThat(invalid.stdout() + invalid.stderr()).contains("-not-a-valid-option");
+    assertThat(invalid.stderr()).contains("Unknown options: -not-a-valid-option");
+    assertThat(invalid.stdout()).contains("Usage:");
   }
 
   @Test(description = "GITHUB-3653")

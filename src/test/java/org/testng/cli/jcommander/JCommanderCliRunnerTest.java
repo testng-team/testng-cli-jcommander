@@ -3,6 +3,9 @@ package org.testng.cli.jcommander;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ServiceLoader;
 import org.testng.EmptyDataProviderBehavior;
 import org.testng.ITestNGCliRunner;
@@ -59,15 +62,29 @@ public class JCommanderCliRunnerTest {
         .isInstanceOf(CliParseException.class);
   }
 
-  /**
-   * Long standing behaviour: because the suite files are the main parameter, an unknown option is
-   * swallowed as a suite file name rather than rejected. Pinned here so that swapping the parser
-   * would surface the change.
-   */
+  /** JCommander takes them for suite files, the parameter without an option name. */
   @Test
-  public void unknownOptionIsTreatedAsASuiteFile() {
-    assertThat(parse("-nosuchoption", "a.xml").suiteFiles)
-        .containsExactly("-nosuchoption", "a.xml");
+  public void unknownOptionsAreRejected() {
+    assertThatThrownBy(() -> parse("-goups", "fast", "a.xml", "--nosuchoption"))
+        .isInstanceOf(CliParseException.class)
+        .hasMessageEndingWith("Unknown options: -goups, --nosuchoption");
+  }
+
+  @Test
+  public void aSuiteFileThatExistsCanStartWithADash() throws IOException {
+    Path suite = Files.createTempFile(Path.of(""), "-suite", ".xml");
+    try {
+      assertThat(parse(suite.toString(), "a.xml").suiteFiles)
+          .containsExactly(suite.toString(), "a.xml");
+      assertThat(parse("--", suite.toString()).suiteFiles).containsExactly(suite.toString());
+    } finally {
+      Files.delete(suite);
+    }
+  }
+
+  @Test
+  public void aValueCanStartWithADash() {
+    assertThat(parse("-suitename", "-name", "a.xml").suiteName).isEqualTo("-name");
   }
 
   @Test

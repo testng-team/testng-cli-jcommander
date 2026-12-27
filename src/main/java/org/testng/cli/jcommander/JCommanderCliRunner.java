@@ -2,6 +2,8 @@ package org.testng.cli.jcommander;
 
 import com.beust.jcommander.JCommander;
 import com.beust.jcommander.ParameterException;
+import java.io.File;
+import java.util.List;
 import org.testng.TestNG;
 import org.testng.TestNGException;
 import org.testng.cli.AbstractCliRunner;
@@ -41,10 +43,25 @@ public class JCommanderCliRunner extends AbstractCliRunner {
     JCommanderOptions options = new JCommanderOptions();
     try {
       new JCommander(options).parse(argv);
+      rejectUnknownOptions(options.suiteFiles);
     } catch (ParameterException ex) {
       throw new CliParseException(ex.getMessage(), ex);
     }
     return options.toCliOptions();
+  }
+
+  /**
+   * JCommander takes an option that it does not know for a suite file, because the suite files have
+   * no option name. A suite file whose name starts with {@code -} is still accepted if it exists.
+   */
+  private static void rejectUnknownOptions(List<String> suiteFiles) {
+    List<String> unknown =
+        suiteFiles.stream()
+            .filter(name -> name.startsWith("-") && !new File(name).exists())
+            .toList();
+    if (!unknown.isEmpty()) {
+      throw new ParameterException("Unknown options: " + String.join(", ", unknown));
+    }
   }
 
   @Override
