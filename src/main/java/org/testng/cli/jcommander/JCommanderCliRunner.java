@@ -2,7 +2,7 @@ package org.testng.cli.jcommander;
 
 import com.beust.jcommander.JCommander;
 import com.beust.jcommander.ParameterException;
-import java.io.File;
+import java.util.ArrayList;
 import java.util.List;
 import org.testng.TestNG;
 import org.testng.TestNGException;
@@ -40,28 +40,50 @@ public class JCommanderCliRunner extends AbstractCliRunner {
 
   @Override
   protected CliOptions parse(String[] argv) {
-    JCommanderOptions options = new JCommanderOptions();
     try {
-      new JCommander(options).parse(argv);
-      rejectUnknownOptions(options.suiteFiles);
+      return parseStrictly(argv).toCliOptions();
     } catch (ParameterException ex) {
       throw new CliParseException(ex.getMessage(), ex);
     }
-    return options.toCliOptions();
   }
 
   /**
-   * JCommander takes an option that it does not know for a suite file, because the suite files have
-   * no option name. A suite file whose name starts with {@code -} is still accepted if it exists.
+   * Parses the command line, and rejects an argument before {@code --} that starts with {@code -}
+   * and is not an option.
+   *
+   * <p>By default, JCommander takes such an argument for a suite file, the parameter without an
+   * option name (<a href="https://github.com/cbeust/jcommander/issues/365">JCommander issue 365</a>).
+   * When it accepts unknown options, it sets apart each argument before {@code --} that is neither
+   * an option nor the value of one, suite files included. Only the arguments after {@code --} are
+   * then in {@link JCommanderOptions#suiteFiles}. So JCommander itself tells them apart, after it
+   * read the option values and the argument files. A strict mode in JCommander can replace this.
    */
-  private static void rejectUnknownOptions(List<String> suiteFiles) {
-    List<String> unknown =
-        suiteFiles.stream()
-            .filter(name -> name.startsWith("-") && !new File(name).exists())
-            .toList();
+  private static JCommanderOptions parseStrictly(String[] argv) {
+    JCommanderOptions options = new JCommanderOptions();
+    JCommander parser = new JCommander(options);
+    parser.setAcceptUnknownOptions(true);
+    parser.parse(argv);
+
+    List<String> suiteFiles = readAsSuiteFiles(parser.getUnknownOptions());
+    List<String> unknown = suiteFiles.stream().filter(name -> name.startsWith("-")).toList();
     if (!unknown.isEmpty()) {
       throw new ParameterException("Unknown options: " + String.join(", ", unknown));
     }
+    suiteFiles.addAll(options.suiteFiles);
+    options.suiteFiles = suiteFiles;
+    return options;
+  }
+
+  /** JCommander removes spaces and quotes around a suite file, but not from what it sets apart. */
+  private static List<String> readAsSuiteFiles(List<String> arguments) {
+    JCommanderOptions options = new JCommanderOptions();
+    JCommander parser = new JCommander(options);
+    // The argument files are already read.
+    parser.setExpandAtSign(false);
+    List<String> argv = new ArrayList<>(arguments);
+    argv.add(0, "--");
+    parser.parse(argv.toArray(new String[0]));
+    return new ArrayList<>(options.suiteFiles);
   }
 
   @Override

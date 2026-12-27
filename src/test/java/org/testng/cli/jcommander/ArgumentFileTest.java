@@ -93,6 +93,23 @@ public class ArgumentFileTest {
   }
 
   @Test
+  public void anUnknownOptionInAFileIsRejected() throws IOException {
+    String file = argumentFile("command.txt", "-groups fast", "-goups slow", "a.xml");
+
+    assertThatThrownBy(() -> parse(file))
+        .isInstanceOf(CliParseException.class)
+        .hasMessageEndingWith("Unknown options: -goups");
+  }
+
+  @Test
+  public void twoDashesInAFileStartTheSuiteFiles() throws IOException {
+    CliOptions cli = parse(argumentFile("command.txt", "-d out", "--", "-a.xml"), "-b.xml");
+
+    assertThat(cli.outputDirectory).isEqualTo("out");
+    assertThat(cli.suiteFiles).containsExactly("-a.xml", "-b.xml");
+  }
+
+  @Test
   public void aMissingFileIsRejected() {
     assertThatThrownBy(() -> parse("@" + directory.resolve("missing.txt")))
         .isInstanceOf(CliParseException.class)

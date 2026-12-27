@@ -62,7 +62,6 @@ public class JCommanderCliRunnerTest {
         .isInstanceOf(CliParseException.class);
   }
 
-  /** JCommander takes them for suite files, the parameter without an option name. */
   @Test
   public void unknownOptionsAreRejected() {
     assertThatThrownBy(() -> parse("-goups", "fast", "a.xml", "--nosuchoption"))
@@ -70,21 +69,45 @@ public class JCommanderCliRunnerTest {
         .hasMessageEndingWith("Unknown options: -goups, --nosuchoption");
   }
 
+  /** The files of the current folder do not change how a command line is read. */
   @Test
-  public void aSuiteFileThatExistsCanStartWithADash() throws IOException {
-    Path suite = Files.createTempFile(Path.of(""), "-suite", ".xml");
+  public void anUnknownOptionIsRejectedEvenIfAFileHasItsName() throws IOException {
+    Path file = Files.createTempFile(Path.of(""), "-goups", "");
+    String name = file.toString();
     try {
-      assertThat(parse(suite.toString(), "a.xml").suiteFiles)
-          .containsExactly(suite.toString(), "a.xml");
-      assertThat(parse("--", suite.toString()).suiteFiles).containsExactly(suite.toString());
+      assertThat(name).startsWith("-goups");
+      assertThatThrownBy(() -> parse(name, "a.xml"))
+          .isInstanceOf(CliParseException.class)
+          .hasMessageEndingWith("Unknown options: " + name);
+      assertThat(parse("--", name).suiteFiles).containsExactly(name);
     } finally {
-      Files.delete(suite);
+      Files.delete(file);
     }
   }
 
   @Test
-  public void aValueCanStartWithADash() {
-    assertThat(parse("-suitename", "-name", "a.xml").suiteName).isEqualTo("-name");
+  public void everyArgumentAfterTwoDashesIsASuiteFile() {
+    CliOptions cli = parse("-groups", "fast", "a.xml", "--", "-missing.xml", "-verbose", "b.xml");
+
+    assertThat(cli.suiteFiles).containsExactly("a.xml", "-missing.xml", "-verbose", "b.xml");
+    assertThat(cli.groups).isEqualTo("fast");
+    assertThat(cli.verbose).isNull();
+  }
+
+  @Test
+  public void anOptionValueCanStartWithADash() {
+    CliOptions cli = parse("-suitename", "-goups", "-threadcount", "-1", "-testname", "-d", "a.xml");
+
+    assertThat(cli.suiteName).isEqualTo("-goups");
+    assertThat(cli.threadCount).isEqualTo(-1);
+    assertThat(cli.testName).isEqualTo("-d");
+    assertThat(cli.suiteFiles).containsExactly("a.xml");
+  }
+
+  @Test
+  public void spacesAndQuotesAroundASuiteFileAreRemoved() {
+    assertThat(parse(" a.xml ", "\"b c.xml\"", "--", " d.xml ").suiteFiles)
+        .containsExactly("a.xml", "b c.xml", "d.xml");
   }
 
   @Test

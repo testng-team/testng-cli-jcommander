@@ -16,5 +16,5 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - `JCommanderCliRunner` rejects an unknown option and names it. Before, it took the option for a
-  suite file that does not exist. A suite file whose name starts with `-` still works if it exists
+  suite file that does not exist. A suite file whose name starts with `-` has to come after `--`
   ([#2](https://github.com/testng-team/testng-cli-jcommander/issues/2)).

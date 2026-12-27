@@ -207,6 +207,16 @@ public class RunFailureCommandLineTest {
     assertThat(invalid.stdout()).contains("Usage:");
   }
 
+  @Test
+  public void aMissingSuiteFileAfterTwoDashesIsReportedAsMissing() throws IOException {
+    Output output = capture("--", "-missing.xml");
+
+    assertThat(output.status).isEqualTo(1);
+    assertThat(output.stderr)
+        .contains("Failed to parse suite: -missing.xml")
+        .doesNotContain("Unknown options");
+  }
+
   @Test(description = "GITHUB-3653")
   public void cliMainPrintsTheCauseOfAConfigurationFailure()
       throws IOException, InterruptedException {
