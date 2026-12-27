@@ -109,6 +109,39 @@ public class ConverterRoundTripTest {
     }
   }
 
+  /** The converted files are in one folder, and TestNG can read them from the parent. */
+  @Test
+  public void aConvertedSuiteNamesTheConvertedSuiteFiles() throws Exception {
+    Path directory = Files.createTempDirectory("converter");
+    Path parent = directory.resolve("parent.xml");
+    Files.writeString(
+        parent,
+        TestHelper.SUITE_XML_HEADER
+            + "<suite name=\"parent\"><suite-files><suite-file path=\"children/a.xml\"/>"
+            + "<suite-file path=\"./b.yml\"/></suite-files></suite>");
+    Files.createDirectory(directory.resolve("children"));
+    Files.writeString(
+        directory.resolve("children/a.xml"),
+        TestHelper.SUITE_XML_HEADER + "<suite name=\"child a\"/>");
+    Files.writeString(directory.resolve("b.yml"), "name: child b\n");
+    Path once = directory.resolve("once");
+    Path twice = directory.resolve("twice");
+
+    Converter.main(new String[] {"-d", once.toString(), parent.toString()});
+    Converter.main(new String[] {"-d", twice.toString(), once.resolve("parent.yaml").toString()});
+
+    assertNamesItsChildren(once.resolve("parent.yaml"), "a.yaml", "b.xml");
+    assertNamesItsChildren(twice.resolve("parent.xml"), "a.xml", "b.yaml");
+  }
+
+  private static void assertNamesItsChildren(Path parent, String... files) throws Exception {
+    XmlSuite suite = SuiteFileReader.read(parent.toString(), false);
+    assertThat(suite.getSuiteFiles()).containsExactly(files);
+    assertThat(suite.getChildSuites())
+        .extracting(XmlSuite::getName)
+        .containsExactly("child a", "child b");
+  }
+
   @DataProvider
   public Object[][] encodings() {
     return new Object[][] {{"suite.xml", "suite.yaml"}, {"suite.yaml", "suite.xml"}};

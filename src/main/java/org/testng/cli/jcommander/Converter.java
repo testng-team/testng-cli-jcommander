@@ -81,17 +81,11 @@ public class Converter {
           // the name: TestNGContentHandler for XML, Yaml for YAML.
           String fileName =
               Objects.requireNonNull(suite.getFileName(), "a parsed suite names its file");
-          int ind = fileName.lastIndexOf(".");
-          String bn = fileName.substring(0, ind);
-          int ind2 = bn.lastIndexOf(File.separatorChar);
-          String baseName = bn.substring(ind2 + 1);
-
+          // The suite files that it names are converted too, into the same folder.
+          suite.setSuiteFiles(suite.getSuiteFiles().stream().map(Converter::outputName).toList());
           // A suite can name a suite file in the other format, so each one has its own direction.
-          if (isYaml(fileName)) {
-            writeFile(outputDirectory.resolve(baseName + ".xml"), suite.toXml());
-          } else {
-            writeFile(outputDirectory.resolve(baseName + ".yaml"), toYaml(suite));
-          }
+          String content = isYaml(fileName) ? suite.toXml() : toYaml(suite);
+          writeFile(outputDirectory.resolve(outputName(fileName)), content);
         }
       }
     } catch (ParameterException ex) {
@@ -100,6 +94,16 @@ public class Converter {
       return 1;
     }
     return 0;
+  }
+
+  /** The name of the converted file, without a folder. */
+  private static String outputName(String file) {
+    // A suite file can use "/" on Windows too.
+    int separator = Math.max(file.lastIndexOf('/'), file.lastIndexOf(File.separatorChar));
+    String name = file.substring(separator + 1);
+    int dot = name.lastIndexOf('.');
+    String baseName = dot < 0 ? name : name.substring(0, dot);
+    return baseName + (isYaml(file) ? ".xml" : ".yaml");
   }
 
   private static boolean isYaml(String file) {
