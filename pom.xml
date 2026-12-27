@@ -17,12 +17,9 @@
         <maven.compiler.release>21</maven.compiler.release>
         <compiler.version>3.16.0</compiler.version>
         <surefire.version>3.7.0</surefire.version>
-        <testng.version>8.0.0-beta1</testng.version>
+        <testng.version>8.0.0-SNAPSHOT</testng.version>
         <jcommander.version>3.0</jcommander.version>
         <jspecify.version>1.0.1</jspecify.version>
-        <!-- The "release" tests refuse a testng-cli that still has the classes of this project, as
-             8.0.0-beta1 does. Only the Release workflow runs them. -->
-        <it.excludedGroups>release</it.excludedGroups>
     </properties>
 
     <licenses>
@@ -63,6 +60,20 @@
             <url>https://central.sonatype.com/repository/maven-snapshots/</url>
         </snapshotRepository>
     </distributionManagement>
+
+    <!-- Remove it when testng.version is no longer a snapshot: the POM of a release must not have it. -->
+    <repositories>
+        <repository>
+            <id>central-snapshots</id>
+            <url>https://central.sonatype.com/repository/maven-snapshots/</url>
+            <releases>
+                <enabled>false</enabled>
+            </releases>
+            <snapshots>
+                <enabled>true</enabled>
+            </snapshots>
+        </repository>
+    </repositories>
 
     <dependencies>
         <dependency>
@@ -179,7 +190,6 @@ Export-Package: org.testng.cli.jcommander;-noimport:=true
                     </execution>
                 </executions>
                 <configuration>
-                    <excludedGroups>${it.excludedGroups}</excludedGroups>
                     <systemPropertyVariables>
                         <bundle.jar>${project.build.directory}/${project.build.finalName}.jar</bundle.jar>
                         <project.version>${project.version}</project.version>
@@ -251,13 +261,6 @@ Export-Package: org.testng.cli.jcommander;-noimport:=true
                         <groupId>org.apache.maven.plugins</groupId>
                         <artifactId>maven-javadoc-plugin</artifactId>
                         <version>3.12.0</version>
-                        <configuration>
-                            <additionalOptions>
-                                <!-- Converter calls the suite parser, which TestNG 8.0.0-beta1
-                                     exports to org.testng.cli only. -->
-                                <additionalOption>--add-exports org.testng/org.testng.xml.internal=org.testng.cli.jcommander</additionalOption>
-                            </additionalOptions>
-                        </configuration>
                         <executions>
                             <execution>
                                 <id>attach-javadocs</id>

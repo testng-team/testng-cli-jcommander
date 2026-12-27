@@ -1,5 +1,7 @@
 package org.testng.cli.jcommander;
 
+import static org.assertj.core.api.Assertions.assertThat;
+
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -24,6 +26,21 @@ final class TestHelper {
     String path =
         System.getProperty("surefire.test.class.path", System.getProperty("java.class.path"));
     return List.of(path.split(Pattern.quote(File.pathSeparator)));
+  }
+
+  /** The packaged jar and its dependencies, for an integration test. */
+  static List<String> packagedJars() {
+    List<String> jars = new ArrayList<>();
+    jars.add(System.getProperty("bundle.jar"));
+    for (String entry : classPath()) {
+      if (new File(entry)
+          .getName()
+          .matches("(testng|testng-cli|testng-yaml|jcommander|jspecify|slf4j-api|snakeyaml)-\\d.*")) {
+        jars.add(entry);
+      }
+    }
+    assertThat(jars).hasSize(8);
+    return jars;
   }
 
   /** Runs the main class in a new JVM, with the class path of this one. */
