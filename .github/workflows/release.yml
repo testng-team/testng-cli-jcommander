@@ -178,6 +178,15 @@ jobs:
             echo "::error::Tag v${RELEASE} already exists; to finish that release, run again with resumeTag=v${RELEASE}"
             exit 1
           fi
+          # A snapshot of TestNG changes, and Maven Central does not hold it.
+          TESTNG="$(./mvnw -q help:evaluate -Dexpression=testng.version -DforceStdout)"
+          if [[ "$TESTNG" == *-SNAPSHOT ]]; then
+            echo "::error::testng.version is $TESTNG; a release needs a published version of TestNG"; exit 1
+          fi
+          REPOSITORIES="$(./mvnw -q help:evaluate -Dexpression=project.repositories -DforceStdout)"
+          if [[ "$REPOSITORIES" == *maven-snapshots* ]]; then
+            echo "::error::Remove the snapshot repository from pom.xml"; exit 1
+          fi
           for secret in NEXUS_USERNAME NEXUS_PASSWORD GPG_PASSPHRASE GPG_PRIVATE_KEY RELEASE_DEPLOY_KEY; do
             if [ -z "${!secret}" ]; then
               echo "::error::Secret $secret is not available to this run"; exit 1
@@ -210,11 +219,9 @@ jobs:
 
       # With the deploy profile, so that what only the deploy builds (javadoc, sources, the
       # signatures) fails here, before the push, and not after it on a tag that cannot be deployed.
-      # It also runs the "release" tests, which refuse a testng-cli that still has the classes of
-      # this project.
       - name: Build, sign and verify
         if: steps.central.outputs.published != 'true'
-        run: ./mvnw --no-transfer-progress clean verify -Pdeploy -Dit.excludedGroups=none
+        run: ./mvnw --no-transfer-progress clean verify -Pdeploy
         env:
           GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
 

@@ -16,15 +16,13 @@ its own releases:
 | `org.testng:testng-cli` | the options and how they configure TestNG, for any parser | `testng` |
 | `org.testng:testng-cli-jcommander` | the runner and its options for JCommander | `testng-cli`, `jcommander` |
 
-`testng-cli` 8.0.0-beta1 still contains the classes of this project and depends on JCommander. A
-project that adds `testng-cli-jcommander` therefore gets these classes twice. On the class path, the
-first jar wins; the module path does not work. So the `Release` workflow refuses to publish until
-`testng-cli` no longer has them and `testng.version` in `pom.xml` names that version. The tests already
-run the command line on both paths with a `testng-cli` whose copy is removed.
+`testng-cli` 8.0.0-beta1 still contains the classes of this project and depends on JCommander, so this
+project needs a later version of TestNG. Until one is published, it builds with the snapshot of
+TestNG 8.0.0, and the `Release` workflow refuses to run with a snapshot.
 
 ## Usage
 
-It needs Java 21 and TestNG 8. No version is published yet.
+It needs Java 21 and TestNG 8, after 8.0.0-beta1. No version is published yet.
 
 ```xml
 <dependency>
@@ -65,11 +63,6 @@ A project that runs its tests with Maven Surefire or Gradle does not need this a
 
 The jar is a fragment of the TestNG bundle, so TestNG finds the runner without a service loader
 mediator. On the module path, it is the automatic module `org.testng.cli.jcommander`.
-
-On the module path, `Converter` calls a TestNG package that 8.0.0-beta1 exports to `testng-cli` only.
-Until TestNG exports it here too, add
-`--add-exports org.testng/org.testng.xml.internal=org.testng.cli.jcommander`. The class path and
-`JCommanderCliRunner` do not need it.
 
 ## Build
 

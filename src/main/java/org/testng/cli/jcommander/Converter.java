@@ -8,15 +8,13 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.Collection;
-import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 import org.testng.TestNGException;
+import org.testng.xml.SuiteFileReader;
 import org.testng.xml.XmlSuite;
-import org.testng.xml.internal.Parser;
 import org.testng.yaml.Yaml;
 
 /**
@@ -54,12 +52,10 @@ public class Converter {
     }
   }
 
-  private void findAllSuites(Collection<XmlSuite> suites, Set<XmlSuite> result) {
-    for (XmlSuite s : suites) {
-      result.add(s);
-      for (XmlSuite xs : s.getChildSuites()) {
-        findAllSuites(Collections.singletonList(xs), result);
-      }
+  private static void findAllSuites(XmlSuite suite, Set<XmlSuite> result) {
+    result.add(suite);
+    for (XmlSuite child : suite.getChildSuites()) {
+      findAllSuites(child, result);
     }
   }
 
@@ -74,9 +70,8 @@ public class Converter {
 
       for (String file : m_files) {
         Set<XmlSuite> allSuites = new HashSet<>();
-        Parser parser = new Parser(file);
-        parser.setLoadClasses(false); // we might not have these classes on the classpath
-        findAllSuites(parser.parse(), allSuites);
+        // Without the classes that the suite names: they might not be on the class path.
+        findAllSuites(SuiteFileReader.read(file, false), allSuites);
 
         for (XmlSuite suite : allSuites) {
           // Every suite here was read from a file the converter was given, and both parsers set
