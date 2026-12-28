@@ -145,10 +145,23 @@
                             </path>
                         </annotationProcessorPaths>
                     </configuration>
+                    <executions>
+                        <execution>
+                            <id>default-testCompile</id>
+                            <configuration>
+                                <!-- The tests run on the class path, so compile them on it too. -->
+                                <useModulePath>false</useModulePath>
+                            </configuration>
+                        </execution>
+                    </executions>
                 </plugin>
                 <plugin>
                     <artifactId>maven-surefire-plugin</artifactId>
                     <version>${surefire.version}</version>
+                    <configuration>
+                        <!-- The tests start their own JVM with this class path. ModulePathIT is for the module path. -->
+                        <useModulePath>false</useModulePath>
+                    </configuration>
                 </plugin>
                 <plugin>
                     <artifactId>maven-jar-plugin</artifactId>
@@ -192,7 +205,6 @@
 Bundle-SymbolicName: org.testng.cli.jcommander
 Bundle-Name: TestNG CLI for JCommander
 Bundle-License: Apache-2.0
-Automatic-Module-Name: org.testng.cli.jcommander
 Fragment-Host: org.testng;bundle-version="[8,9)"
 Import-Package: com.beust.jcommander;version="3.0"
 Export-Package: org.testng.cli.jcommander;-noimport:=true
@@ -237,6 +249,7 @@ Export-Package: org.testng.cli.jcommander;-noimport:=true
                     </execution>
                 </executions>
                 <configuration>
+                    <useModulePath>false</useModulePath>
                     <systemPropertyVariables>
                         <bundle.jar>${project.build.directory}/${project.build.finalName}.jar</bundle.jar>
                         <project.version>${project.version}</project.version>
