@@ -15,8 +15,10 @@ import java.util.regex.Pattern;
 final class TestHelper {
 
   static final String SUITE_XML_HEADER =
-      "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
-          + "<!DOCTYPE suite SYSTEM \"https://testng.org/testng-1.0.dtd\">\n";
+      """
+      <?xml version="1.0" encoding="UTF-8"?>
+      <!DOCTYPE suite SYSTEM "https://testng.org/testng-1.0.dtd">
+      """;
 
   private TestHelper() {}
 
@@ -35,7 +37,8 @@ final class TestHelper {
     for (String entry : classPath()) {
       if (new File(entry)
           .getName()
-          .matches("(testng|testng-cli|testng-yaml|jcommander|jspecify|slf4j-api|snakeyaml)-\\d.*")) {
+          .matches(
+              "(testng|testng-cli|testng-yaml|jcommander|jspecify|slf4j-api|snakeyaml)-\\d.*")) {
         jars.add(entry);
       }
     }
@@ -64,8 +67,7 @@ final class TestHelper {
     return runJava(createRandomDirectory(), launch, args);
   }
 
-  private static ForkResult runJava(
-      Path workingDirectory, List<String> launch, List<String> args)
+  private static ForkResult runJava(Path workingDirectory, List<String> launch, List<String> args)
       throws IOException, InterruptedException {
     Path directory = createRandomDirectory();
     Path stdout = directory.resolve("stdout.txt");

@@ -15,8 +15,8 @@ import java.util.function.Supplier;
  * (<a href="https://github.com/cbeust/jcommander/issues/365">JCommander issue 365</a>). When it
  * accepts unknown options, it sets apart each argument before {@code --} that is neither an option
  * nor the value of one, files included. Only the arguments after {@code --} are then in the main
- * parameter. So JCommander itself tells them apart, after it read the option values and the argument
- * files. A strict mode in JCommander can replace this class.
+ * parameter. So JCommander itself tells them apart, after it read the option values and the
+ * argument files. A strict mode in JCommander can replace this class.
  */
 final class StrictParser {
 

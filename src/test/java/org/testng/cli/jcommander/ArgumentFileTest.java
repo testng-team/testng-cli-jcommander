@@ -127,8 +127,7 @@ public class ArgumentFileTest {
         "run.txt", "a.xml", "-usedefaultlisteners false", "-verbose 1", "b.xml", "--", "-c.xml");
 
     TestHelper.ForkResult result =
-        TestHelper.runTestNG(
-            directory, JCommanderCliRunner.class, List.of(), List.of("@run.txt"));
+        TestHelper.runTestNG(directory, JCommanderCliRunner.class, List.of(), List.of("@run.txt"));
 
     assertThat(result.exitStatus()).as(result.stderr()).isZero();
     assertThat(result.stdout().lines().filter(line -> line.startsWith("suite ")))

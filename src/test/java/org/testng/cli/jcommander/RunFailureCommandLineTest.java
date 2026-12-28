@@ -60,14 +60,13 @@ public class RunFailureCommandLineTest {
     String valid =
         TestHelper.writeSuiteToTempFile(suiteContent(RunFailureSamples.SimpleTest.class.getName()));
     Output output = capture("-verbose", "0", broken, valid);
-    assertSoftly(
-        softly -> {
-          softly
-              .assertThat(output.status)
-              .as("CLI exit status, stderr:%n%s", output.stderr)
-              .isEqualTo(1);
-          softly.assertThat(output.stderr).contains(diagnostic);
-        });
+    assertSoftly(softly -> {
+      softly
+          .assertThat(output.status)
+          .as("CLI exit status, stderr:%n%s", output.stderr)
+          .isEqualTo(1);
+      softly.assertThat(output.stderr).contains(diagnostic);
+    });
   }
 
   @Test
@@ -170,14 +169,13 @@ public class RunFailureCommandLineTest {
             JCommanderCliRunner.class,
             Arrays.asList("-Duser.language=de", "-Duser.country=DE"),
             Arrays.asList("-usedefaultlisteners", "false", "-verbose", "0", malformed, valid));
-    assertSoftly(
-        softly -> {
-          softly
-              .assertThat(result.exitStatus())
-              .as("CLI exit status, stdout:%n%s%nstderr:%n%s", result.stdout(), result.stderr())
-              .isEqualTo(1);
-          softly.assertThat(result.stderr()).contains(malformed, "SAXParseException");
-        });
+    assertSoftly(softly -> {
+      softly
+          .assertThat(result.exitStatus())
+          .as("CLI exit status, stdout:%n%s%nstderr:%n%s", result.stdout(), result.stderr())
+          .isEqualTo(1);
+      softly.assertThat(result.stderr()).contains(malformed, "SAXParseException");
+    });
   }
 
   @Test

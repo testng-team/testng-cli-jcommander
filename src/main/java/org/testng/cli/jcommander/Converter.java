@@ -19,8 +19,8 @@ import org.testng.yaml.Yaml;
 /**
  * Convert XML files to YAML and vice versa.
  *
- * <p>The converter needs {@code org.testng:testng-yaml}, which {@code testng-cli-jcommander} does not
- * bring. Add it next to {@code testng-cli-jcommander}.
+ * <p>The converter needs {@code org.testng:testng-yaml}, which {@code testng-cli-jcommander} does
+ * not bring. Add it next to {@code testng-cli-jcommander}.
  *
  * <p>Moved out of the {@code org.testng} package in 7.13, when the command line front end was
  * extracted from {@code testng-core}.
@@ -38,8 +38,8 @@ public class Converter {
 
   /**
    * Converts the files. This is the entry point of a command line program, so it calls {@link
-   * System#exit} with 1 when the command line is not valid. Start it in a process of its own: a call
-   * from another program is not supported, because it can stop the JVM of that program.
+   * System#exit} with 1 when the command line is not valid. Start it in a process of its own: a
+   * call from another program is not supported, because it can stop the JVM of that program.
    *
    * @param args the files, and the options.
    * @throws IOException when a file cannot be written.
