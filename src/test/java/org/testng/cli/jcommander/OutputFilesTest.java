@@ -11,8 +11,8 @@ import org.testng.annotations.Test;
 
 /**
  * On Windows, the start of a path such as {@code C:/suites/child.xml} looks like the scheme of a
- * URI. TestNG does not read such a suite file yet (GITHUB-4069 of TestNG), so these tests do not run
- * the converter.
+ * URI. TestNG does not read such a suite file yet (GITHUB-4069 of TestNG), so these tests do not
+ * run the converter.
  */
 public class OutputFilesTest {
 
@@ -25,7 +25,8 @@ public class OutputFilesTest {
     directory = TestHelper.createRandomDirectory().toRealPath();
     parent = Files.createFile(directory.resolve("parent.xml")).toString();
     String child = Files.createFile(directory.resolve("child.xml")).toString();
-    outputs = new OutputFiles(Path.of("output"), List.of(parent, child, "memory:/suites/other.xml"));
+    outputs =
+        new OutputFiles(Path.of("output"), List.of(parent, child, "memory:/suites/other.xml"));
   }
 
   private static String withSlashes(String path) {

@@ -15,9 +15,9 @@ import org.testng.annotations.Test;
 import org.testng.xml.SuiteFileReader;
 
 /**
- * Runs the packaged jar on the module path, for the tests of a named module. The module is in {@code
- * src/test/resources/modules}. It is compiled against the packaged jar, then a child JVM runs it
- * with each jar as a module and nothing on the class path.
+ * Runs the packaged jar on the module path, for the tests of a named module. The module is in
+ * {@code src/test/resources/modules}. It is compiled against the packaged jar, then a child JVM
+ * runs it with each jar as a module and nothing on the class path.
  */
 public class ModulePathIT {
 
@@ -105,8 +105,7 @@ public class ModulePathIT {
         run(CONSUMER + "/" + CONSUMER + ".RunFromJava", "-testclass", TEST_CLASS);
 
     assertThat(result.exitStatus()).as(result.stdout() + result.stderr()).isZero();
-    assertThat(result.stdout())
-        .contains("RAN IN " + CONSUMER, "STATUS 0 FROM " + MODULE);
+    assertThat(result.stdout()).contains("RAN IN " + CONSUMER, "STATUS 0 FROM " + MODULE);
   }
 
   /**
@@ -119,8 +118,7 @@ public class ModulePathIT {
 
     assertThat(result.exitStatus()).as(result.stdout() + result.stderr()).isZero();
     assertThat(result.stdout().lines().filter(line -> line.startsWith("RUNNER ")))
-        .containsExactly(
-            "RUNNER " + JCommanderCliRunner.class.getName() + " IN module " + MODULE);
+        .containsExactly("RUNNER " + JCommanderCliRunner.class.getName() + " IN module " + MODULE);
     assertThat(result.stdout()).contains("Usage:", "-testclass", "STATUS 8");
   }
 

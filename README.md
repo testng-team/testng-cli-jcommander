@@ -72,7 +72,15 @@ mediator. On the module path, it is the automatic module `org.testng.cli.jcomman
 ```shell
 ./mvnw clean verify                    # with the TestNG version of pom.xml
 ./mvnw -Ptestng-snapshot clean verify  # with the last snapshot of TestNG
+./mvnw spotless:apply                  # formats the code
 ```
+
+The build uses the same tools as TestNG, and fails when one of them reports a problem:
+
+- [google-java-format](https://github.com/google/google-java-format), through Spotless, checks the
+  format in `verify`.
+- [Error Prone](https://errorprone.info) and [NullAway](https://github.com/uber/NullAway) check the code
+  when it is compiled. A warning also fails the build.
 
 ## Release
 

@@ -144,10 +144,9 @@ public class ConverterRoundTripTest {
         .isInstanceOf(TestNGException.class)
         .hasMessageContainingAll(
             first.toString(), second.toString(), output.resolve("child.yaml").toString());
-    assertThatThrownBy(
-            () ->
-                Converter.main(
-                    new String[] {"-d", output.toString(), first.toString(), second.toString()}))
+    assertThatThrownBy(() ->
+            Converter.main(
+                new String[] {"-d", output.toString(), first.toString(), second.toString()}))
         .isInstanceOf(TestNGException.class);
     assertThat(output).isEmptyDirectory();
   }

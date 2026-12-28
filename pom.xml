@@ -16,6 +16,9 @@
         <!-- The minimum of TestNG 8 -->
         <maven.compiler.release>21</maven.compiler.release>
         <compiler.version>3.16.0</compiler.version>
+        <errorprone.version>2.54.0</errorprone.version>
+        <nullaway.version>0.14.4</nullaway.version>
+        <google-java-format.version>2.0.0</google-java-format.version>
         <surefire.version>3.7.0</surefire.version>
         <testng.version>8.0.0-SNAPSHOT</testng.version>
         <jcommander.version>3.0</jcommander.version>
@@ -121,6 +124,27 @@
                 <plugin>
                     <artifactId>maven-compiler-plugin</artifactId>
                     <version>${compiler.version}</version>
+                    <configuration>
+                        <failOnWarning>true</failOnWarning>
+                        <compilerArgs>
+                            <arg>-XDcompilePolicy=simple</arg>
+                            <arg>-XDaddTypeAnnotationsToSymbol=true</arg>
+                            <arg>--should-stop=ifError=FLOW</arg>
+                            <arg>-Xplugin:ErrorProne -Xep:NullAway:ERROR -XepOpt:NullAway:OnlyNullMarked=true -XepOpt:NullAway:JSpecifyMode=true -XepOpt:NullAway:HandleTestAssertionLibraries=true -XepOpt:NullAway:CustomInitializerAnnotations=org.testng.annotations.BeforeClass,org.testng.annotations.BeforeMethod</arg>
+                        </compilerArgs>
+                        <annotationProcessorPaths>
+                            <path>
+                                <groupId>com.google.errorprone</groupId>
+                                <artifactId>error_prone_core</artifactId>
+                                <version>${errorprone.version}</version>
+                            </path>
+                            <path>
+                                <groupId>com.uber.nullaway</groupId>
+                                <artifactId>nullaway</artifactId>
+                                <version>${nullaway.version}</version>
+                            </path>
+                        </annotationProcessorPaths>
+                    </configuration>
                 </plugin>
                 <plugin>
                     <artifactId>maven-surefire-plugin</artifactId>
@@ -177,6 +201,29 @@ Export-Package: org.testng.cli.jcommander;-noimport:=true
 -reproducible: true
 ]]></bnd>
                 </configuration>
+            </plugin>
+            <!-- `./mvnw spotless:apply` formats the code. The build fails when it is not formatted. -->
+            <plugin>
+                <groupId>com.diffplug.spotless</groupId>
+                <artifactId>spotless-maven-plugin</artifactId>
+                <version>3.12.0</version>
+                <configuration>
+                    <java>
+                        <includes>
+                            <include>src/**/*.java</include>
+                        </includes>
+                        <googleJavaFormat>
+                            <version>${google-java-format.version}</version>
+                        </googleJavaFormat>
+                    </java>
+                </configuration>
+                <executions>
+                    <execution>
+                        <goals>
+                            <goal>check</goal>
+                        </goals>
+                    </execution>
+                </executions>
             </plugin>
             <!-- The packaged jar is what ships: BundleManifestIT reads its manifest in `verify`. -->
             <plugin>

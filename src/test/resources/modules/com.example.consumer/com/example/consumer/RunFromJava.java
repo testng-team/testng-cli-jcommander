@@ -8,6 +8,9 @@ public class RunFromJava {
   public static void main(String[] args) {
     TestNG testng = new JCommanderCliRunner().run(args, null);
     System.out.println(
-        "STATUS " + testng.getStatus() + " FROM " + JCommanderCliRunner.class.getModule().getName());
+        "STATUS "
+            + testng.getStatus()
+            + " FROM "
+            + JCommanderCliRunner.class.getModule().getName());
   }
 }

@@ -96,7 +96,8 @@ public class JCommanderCliRunnerTest {
 
   @Test
   public void anOptionValueCanStartWithADash() {
-    CliOptions cli = parse("-suitename", "-goups", "-threadcount", "-1", "-testname", "-d", "a.xml");
+    CliOptions cli =
+        parse("-suitename", "-goups", "-threadcount", "-1", "-testname", "-d", "a.xml");
 
     assertThat(cli.suiteName).isEqualTo("-goups");
     assertThat(cli.threadCount).isEqualTo(-1);
