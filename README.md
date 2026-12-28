@@ -65,7 +65,15 @@ A project that runs its tests with Maven Surefire or Gradle does not need this a
 ## OSGi and the module path
 
 The jar is a fragment of the TestNG bundle, so TestNG finds the runner without a service loader
-mediator. On the module path, it is the automatic module `org.testng.cli.jcommander`.
+mediator.
+
+On the module path, it is the automatic module `org.testng.cli.jcommander`. It cannot require other
+modules, so a module that calls the runner requires both:
+
+```java
+requires org.testng.cli;
+requires org.testng.cli.jcommander;
+```
 
 ## Build
 
