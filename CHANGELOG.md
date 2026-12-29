@@ -15,9 +15,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- TestNG 8.0.0-beta1 is no longer supported: its `testng-cli` has a copy of these classes. `Converter`
-  reads the suites with the public `SuiteFileReader` of TestNG, and needs no `--add-exports` on the
-  module path.
+- It needs TestNG 8.0.0-beta2 or later. TestNG 8.0.0-beta1 is no longer supported: its `testng-cli` has
+  a copy of these classes. `Converter` reads the suites with the public `SuiteFileReader` of TestNG, and
+  needs no `--add-exports` on the module path.
 - `JCommanderCliRunner` rejects an unknown option and names it. Before, it took the option for a
   suite file that does not exist. A suite file whose name starts with `-` has to come after `--`
   ([#2](https://github.com/testng-team/testng-cli-jcommander/issues/2)).

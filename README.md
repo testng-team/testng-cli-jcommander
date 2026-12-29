@@ -17,12 +17,12 @@ its own releases:
 | `org.testng:testng-cli-jcommander` | the runner and its options for JCommander | `testng-cli`, `jcommander` |
 
 `testng-cli` 8.0.0-beta1 still contains the classes of this project and depends on JCommander, so this
-project needs a later version of TestNG. Until one is published, it builds with the snapshot of
-TestNG 8.0.0, and the `Release` workflow refuses a snapshot or 8.0.0-beta1.
+project needs TestNG 8.0.0-beta2 or later. The `Release` workflow refuses 8.0.0-beta1 and a snapshot of
+TestNG.
 
 ## Usage
 
-It needs Java 21 and TestNG 8, after 8.0.0-beta1. No version is published yet.
+It needs Java 21 and TestNG 8.0.0-beta2 or later. No version is published yet.
 
 ```xml
 <dependency>
