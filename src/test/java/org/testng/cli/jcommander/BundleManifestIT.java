@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.io.File;
 import java.io.IOException;
+import java.lang.module.ModuleFinder;
 import java.util.jar.Attributes;
 import java.util.jar.JarFile;
 import org.testng.annotations.BeforeClass;
@@ -45,8 +46,11 @@ public class BundleManifestIT {
   }
 
   @Test
-  public void theModuleNameIsStable() {
-    assertThat(attributes.getValue("Automatic-Module-Name")).isEqualTo("org.testng.cli.jcommander");
+  public void theModuleDescriptorShips() {
+    assertThat(attributes.getValue("Automatic-Module-Name")).isNull();
+    assertThat(ModuleFinder.of(jar.toPath()).find("org.testng.cli.jcommander"))
+        .hasValueSatisfying(
+            module -> assertThat(module.descriptor().isAutomatic()).as("automatic").isFalse());
   }
 
   @Test

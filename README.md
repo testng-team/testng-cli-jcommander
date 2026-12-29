@@ -67,13 +67,9 @@ A project that runs its tests with Maven Surefire or Gradle does not need this a
 The jar is a fragment of the TestNG bundle, so TestNG finds the runner without a service loader
 mediator.
 
-On the module path, it is the automatic module `org.testng.cli.jcommander`. It cannot require other
-modules, so a module that calls the runner requires both:
-
-```java
-requires org.testng.cli;
-requires org.testng.cli.jcommander;
-```
+On the module path, it is the module `org.testng.cli.jcommander`. A module that requires it also reads
+`org.testng` and `org.testng.cli`. JCommander does not name its module, so the descriptor requires
+`jcommander`, the name that Java makes from `jcommander-3.0.jar`: do not rename this jar.
 
 ## Build
 

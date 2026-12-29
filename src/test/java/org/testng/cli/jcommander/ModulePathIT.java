@@ -108,6 +108,18 @@ public class ModulePathIT {
     assertThat(result.stdout()).contains("RAN IN " + CONSUMER, "STATUS 0 FROM " + MODULE);
   }
 
+  /** The descriptor brings testng-cli and JCommander. */
+  @Test
+  public void aNamedModuleNeedsNoAddModules() throws Exception {
+    TestHelper.ForkResult result =
+        TestHelper.runJava(
+            List.of("-p", modulePath, "-m", CONSUMER + "/" + CONSUMER + ".RunFromJava"),
+            List.of("-testclass", TEST_CLASS));
+
+    assertThat(result.exitStatus()).as(result.stdout() + result.stderr()).isZero();
+    assertThat(result.stdout()).contains("RAN IN " + CONSUMER, "STATUS 0 FROM " + MODULE);
+  }
+
   /**
    * The module org.testng uses the service. This jar has the only provider, so the usage text, with
    * the program name and the options of JCommander, comes from it.
