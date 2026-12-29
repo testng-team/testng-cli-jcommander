@@ -15,9 +15,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- TestNG 8.0.0-beta1 is no longer supported: its `testng-cli` has a copy of these classes. `Converter`
-  reads the suites with the public `SuiteFileReader` of TestNG, and needs no `--add-exports` on the
-  module path.
+- It needs TestNG 8.0.0-beta2 or later. TestNG 8.0.0-beta1 is no longer supported: its `testng-cli` has
+  a copy of these classes. `Converter` reads the suites with the public `SuiteFileReader` of TestNG, and
+  needs no `--add-exports` on the module path.
 - The jar is a named module, `org.testng.cli.jcommander`, with a `module-info`. The name does not change. A
   module that requires it also reads `org.testng.cli`, which TestNG makes a named module too
   ([testng#4048](https://github.com/testng-team/testng/issues/4048)).
